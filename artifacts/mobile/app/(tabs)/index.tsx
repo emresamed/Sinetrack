@@ -11,6 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import GenreBar from "@/components/GenreBar";
 import MoodSheet from "@/components/MoodSheet";
 import MovieCard from "@/components/MovieCard";
@@ -26,6 +27,7 @@ export default function ExploreScreen() {
   const colors = useColors();
   const [selectedGenreId, setSelectedGenreId] = useState(GENRES[0].id);
   const [refreshing, setRefreshing] = useState(false);
+  const insets = useSafeAreaInsets();
   const [showSurprise, setShowSurprise] = useState(false);
   const [showMood, setShowMood] = useState(false);
   const [mood, setMood] = useState<MoodState>(DEFAULT_MOOD);
@@ -68,7 +70,7 @@ export default function ExploreScreen() {
     setMood(DEFAULT_MOOD);
   };
 
-  const topPad = Platform.OS === "web" ? 67 : 0;
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
   const moodLabel = mood.active ? getMoodLabel(mood.tempo, mood.yuk) : null;
 
   return (

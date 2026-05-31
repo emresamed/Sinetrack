@@ -1,14 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { FlatList, Platform, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MovieCard from "@/components/MovieCard";
 import { useColors } from "@/hooks/useColors";
 import { useWatchlist } from "@/context/WatchlistContext";
 
 export default function WatchlistScreen() {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const { watchlist } = useWatchlist();
-  const topPad = Platform.OS === "web" ? 67 : 0;
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

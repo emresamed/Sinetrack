@@ -24,9 +24,10 @@ export const LABEL_ICONS: Record<MovieLabel, string> = {
 type Props = {
   entry: ArchivedMovie;
   onRemove: (id: number) => void;
+  compact?: boolean;
 };
 
-export default function ArchiveMovieItem({ entry, onRemove }: Props) {
+export default function ArchiveMovieItem({ entry, onRemove, compact = false }: Props) {
   const colors = useColors();
   const router = useRouter();
   const { movie, label } = entry;
@@ -69,10 +70,12 @@ export default function ArchiveMovieItem({ entry, onRemove }: Props) {
           {year ? <Text style={[styles.year, { color: colors.mutedForeground }]}>{year}</Text> : null}
         </View>
 
-        <View style={[styles.labelChip, { backgroundColor: labelColor + "22", borderColor: labelColor }]}>
-          <Ionicons name={labelIcon as any} size={11} color={labelColor} />
-          <Text style={[styles.labelText, { color: labelColor }]}>{label}</Text>
-        </View>
+        {!compact && (
+          <View style={[styles.labelChip, { backgroundColor: labelColor + "22", borderColor: labelColor }]}>
+            <Ionicons name={labelIcon as any} size={11} color={labelColor} />
+            <Text style={[styles.labelText, { color: labelColor }]}>{label}</Text>
+          </View>
+        )}
 
         <Text style={[styles.overview, { color: colors.mutedForeground }]} numberOfLines={2}>
           {movie.overview}
