@@ -4,25 +4,39 @@ import { useRouter } from "expo-router";
 import React from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
-import { Movie, getPosterUrl } from "@/services/tmdb";
+import { ArchivedMovie, MovieLabel } from "@/context/WatchlistContext";
+import { getPosterUrl } from "@/services/tmdb";
 
-type Props = {
-  movie: Movie;
-  onRemove: (id: number) => void;
-  showRemoveIcon?: boolean;
-  rightIcon?: React.ReactNode;
+export const LABEL_COLORS: Record<MovieLabel, string> = {
+  "Yüksek Tempo": "#FF6200",
+  "Derin Etki": "#E53935",
+  "Zihin Açıcı": "#3B82F6",
+  "Vakit Kaybı": "#666666",
 };
 
-export default function ArchiveMovieItem({ movie, onRemove, showRemoveIcon = true, rightIcon }: Props) {
+export const LABEL_ICONS: Record<MovieLabel, string> = {
+  "Yüksek Tempo": "flame",
+  "Derin Etki": "heart",
+  "Zihin Açıcı": "bulb",
+  "Vakit Kaybı": "trash-outline",
+};
+
+type Props = {
+  entry: ArchivedMovie;
+  onRemove: (id: number) => void;
+};
+
+export default function ArchiveMovieItem({ entry, onRemove }: Props) {
   const colors = useColors();
   const router = useRouter();
+  const { movie, label } = entry;
   const posterUrl = getPosterUrl(movie.poster_path);
   const rating = Math.round(movie.vote_average * 10) / 10;
   const year = movie.release_date ? movie.release_date.substring(0, 4) : "";
+  const labelColor = LABEL_COLORS[label];
+  const labelIcon = LABEL_ICONS[label];
 
-  const handlePress = () => {
-    router.push(`/movie/${movie.id}`);
-  };
+  const handlePress = () => router.push(`/movie/${movie.id}`);
 
   const handleRemove = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -46,6 +60,7 @@ export default function ArchiveMovieItem({ movie, onRemove, showRemoveIcon = tru
         <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={2}>
           {movie.title}
         </Text>
+
         <View style={styles.meta}>
           <View style={[styles.ratingBadge, { backgroundColor: rating >= 7 ? colors.primary : colors.secondary }]}>
             <Ionicons name="star" size={9} color="#fff" />
@@ -53,16 +68,20 @@ export default function ArchiveMovieItem({ movie, onRemove, showRemoveIcon = tru
           </View>
           {year ? <Text style={[styles.year, { color: colors.mutedForeground }]}>{year}</Text> : null}
         </View>
+
+        <View style={[styles.labelChip, { backgroundColor: labelColor + "22", borderColor: labelColor }]}>
+          <Ionicons name={labelIcon as any} size={11} color={labelColor} />
+          <Text style={[styles.labelText, { color: labelColor }]}>{label}</Text>
+        </View>
+
         <Text style={[styles.overview, { color: colors.mutedForeground }]} numberOfLines={2}>
           {movie.overview}
         </Text>
       </View>
 
-      {rightIcon || (showRemoveIcon && (
-        <Pressable onPress={handleRemove} style={styles.removeBtn} hitSlop={8}>
-          <Ionicons name="close" size={18} color={colors.mutedForeground} />
-        </Pressable>
-      ))}
+      <Pressable onPress={handleRemove} style={styles.removeBtn} hitSlop={8}>
+        <Ionicons name="close" size={18} color={colors.mutedForeground} />
+      </Pressable>
     </Pressable>
   );
 }
@@ -77,32 +96,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
   },
-  poster: {
-    width: 72,
-    height: 100,
-  },
-  noPoster: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  content: {
-    flex: 1,
-    padding: 12,
-    paddingRight: 6,
-  },
+  poster: { width: 72, height: 110 },
+  noPoster: { alignItems: "center", justifyContent: "center" },
+  content: { flex: 1, padding: 12, paddingRight: 6, gap: 5 },
   title: {
     fontSize: 15,
     fontWeight: "600" as const,
     fontFamily: "Inter_600SemiBold",
-    marginBottom: 6,
     lineHeight: 20,
   },
-  meta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    marginBottom: 6,
-  },
+  meta: { flexDirection: "row", alignItems: "center", gap: 8 },
   ratingBadge: {
     flexDirection: "row",
     alignItems: "center",
@@ -117,18 +120,22 @@ const styles = StyleSheet.create({
     fontWeight: "700" as const,
     fontFamily: "Inter_700Bold",
   },
-  year: {
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-  },
-  overview: {
-    fontSize: 12,
-    lineHeight: 17,
-    fontFamily: "Inter_400Regular",
-  },
-  removeBtn: {
-    padding: 12,
+  year: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  labelChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 20,
+    borderWidth: 1,
     alignSelf: "flex-start",
-    marginTop: 4,
   },
+  labelText: {
+    fontSize: 11,
+    fontWeight: "600" as const,
+    fontFamily: "Inter_600SemiBold",
+  },
+  overview: { fontSize: 12, lineHeight: 17, fontFamily: "Inter_400Regular" },
+  removeBtn: { padding: 12, alignSelf: "flex-start", marginTop: 4 },
 });

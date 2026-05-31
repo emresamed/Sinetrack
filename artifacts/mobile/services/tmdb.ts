@@ -26,12 +26,26 @@ export type MovieDetail = Movie & {
   status: string;
 };
 
-export type Genre = "action" | "drama";
-
-export const GENRE_IDS = {
-  action: 28,
-  drama: 18,
+export type GenreInfo = {
+  id: number;
+  name: string;
+  ionicon: string;
 };
+
+export const GENRES: GenreInfo[] = [
+  { id: 28,    name: "Aksiyon",     ionicon: "flame-outline" },
+  { id: 18,    name: "Dram",        ionicon: "heart-outline" },
+  { id: 878,   name: "Bilim Kurgu", ionicon: "planet-outline" },
+  { id: 27,    name: "Korku",       ionicon: "skull-outline" },
+  { id: 35,    name: "Komedi",      ionicon: "happy-outline" },
+  { id: 53,    name: "Gerilim",     ionicon: "eye-outline" },
+  { id: 10749, name: "Romantik",    ionicon: "rose-outline" },
+  { id: 9648,  name: "Gizem",       ionicon: "search-outline" },
+  { id: 80,    name: "Suç",         ionicon: "briefcase-outline" },
+  { id: 12,    name: "Macera",      ionicon: "compass-outline" },
+  { id: 14,    name: "Fantezi",     ionicon: "sparkles-outline" },
+  { id: 10752, name: "Savaş",       ionicon: "shield-outline" },
+];
 
 export function getPosterUrl(path: string | null): string | null {
   if (!path) return null;
@@ -43,19 +57,13 @@ export function getBackdropUrl(path: string | null): string | null {
   return `${IMAGE_BASE_ORIGINAL}${path}`;
 }
 
-export async function fetchMoviesByGenre(
-  genre: Genre,
+export async function fetchMoviesByGenreId(
+  genreId: number,
   page = 1
 ): Promise<{ movies: Movie[]; totalPages: number }> {
-  const genreId = GENRE_IDS[genre];
   const url = `${BASE_URL}/discover/movie?with_genres=${genreId}&sort_by=popularity.desc&page=${page}&vote_count.gte=100`;
-
   const response = await fetch(url, { headers: HEADERS });
-
-  if (!response.ok) {
-    throw new Error(`TMDB API error: ${response.status}`);
-  }
-
+  if (!response.ok) throw new Error(`TMDB API error: ${response.status}`);
   const data = await response.json();
   return {
     movies: data.results as Movie[],
@@ -66,22 +74,16 @@ export async function fetchMoviesByGenre(
 export async function fetchMovieDetail(id: number): Promise<MovieDetail> {
   const url = `${BASE_URL}/movie/${id}`;
   const response = await fetch(url, { headers: HEADERS });
-
-  if (!response.ok) {
-    throw new Error(`TMDB API error: ${response.status}`);
-  }
-
+  if (!response.ok) throw new Error(`TMDB API error: ${response.status}`);
   return response.json() as Promise<MovieDetail>;
 }
 
-export async function searchMovies(query: string): Promise<Movie[]> {
-  const url = `${BASE_URL}/search/movie?query=${encodeURIComponent(query)}&include_adult=false`;
-  const response = await fetch(url, { headers: HEADERS });
-
-  if (!response.ok) {
-    throw new Error(`TMDB API error: ${response.status}`);
-  }
-
-  const data = await response.json();
-  return data.results as Movie[];
+export async function fetchRandomMovie(excludeGenreIds: number[] = []): Promise<Movie> {
+  const available = GENRES.filter((g) => !excludeGenreIds.includes(g.id));
+  const genre = available[Math.floor(Math.random() * available.length)];
+  const page = Math.floor(Math.random() * 5) + 1;
+  const { movies } = await fetchMoviesByGenreId(genre.id, page);
+  const filtered = movies.filter((m) => m.poster_path && m.overview);
+  if (!filtered.length) return movies[0];
+  return filtered[Math.floor(Math.random() * filtered.length)];
 }

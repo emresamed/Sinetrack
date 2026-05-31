@@ -1,15 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
-import * as Haptics from "expo-haptics";
 import React from "react";
 import { FlatList, Platform, StyleSheet, Text, View } from "react-native";
-import ArchiveMovieItem from "@/components/ArchiveMovieItem";
 import MovieCard from "@/components/MovieCard";
 import { useColors } from "@/hooks/useColors";
 import { useWatchlist } from "@/context/WatchlistContext";
 
 export default function WatchlistScreen() {
   const colors = useColors();
-  const { watchlist, removeFromWatchlist } = useWatchlist();
+  const { watchlist } = useWatchlist();
   const topPad = Platform.OS === "web" ? 67 : 0;
 
   return (
@@ -17,15 +15,11 @@ export default function WatchlistScreen() {
       <FlatList
         data={watchlist}
         keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => (
-          <MovieCard movie={item} showArchiveButton={true} />
-        )}
+        renderItem={({ item }) => <MovieCard movie={item} showArchiveButton={true} />}
         contentContainerStyle={[styles.list, { paddingTop: topPad + 16 }]}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.foreground }]}>
-              İzlenecekler
-            </Text>
+            <Text style={[styles.title, { color: colors.foreground }]}>İzlenecekler</Text>
             <Text style={[styles.count, { color: colors.mutedForeground }]}>
               {watchlist.length} film
             </Text>
@@ -47,27 +41,16 @@ export default function WatchlistScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  list: {
-    paddingBottom: Platform.OS === "web" ? 34 : 100,
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingBottom: 20,
-  },
+  container: { flex: 1 },
+  list: { paddingBottom: Platform.OS === "web" ? 34 : 100 },
+  header: { paddingHorizontal: 16, paddingBottom: 20 },
   title: {
     fontSize: 28,
     fontWeight: "700" as const,
     fontFamily: "Inter_700Bold",
     letterSpacing: 1,
   },
-  count: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    marginTop: 4,
-  },
+  count: { fontSize: 14, fontFamily: "Inter_400Regular", marginTop: 4 },
   empty: {
     alignItems: "center",
     justifyContent: "center",

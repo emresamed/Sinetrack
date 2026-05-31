@@ -4,31 +4,63 @@ import { FlatList, Platform, StyleSheet, Text, View } from "react-native";
 import ArchiveMovieItem from "@/components/ArchiveMovieItem";
 import { useColors } from "@/hooks/useColors";
 import { useWatchlist } from "@/context/WatchlistContext";
+import { MovieLabel } from "@/context/WatchlistContext";
+import { LABEL_COLORS, LABEL_ICONS } from "@/components/ArchiveMovieItem";
+
+const LABELS: MovieLabel[] = ["Yüksek Tempo", "Derin Etki", "Zihin Açıcı", "Vakit Kaybı"];
 
 export default function ArchiveScreen() {
   const colors = useColors();
   const { archive, removeFromArchive } = useWatchlist();
   const topPad = Platform.OS === "web" ? 67 : 0;
 
+  const countByLabel = LABELS.reduce((acc, label) => {
+    acc[label] = archive.filter((a) => a.label === label).length;
+    return acc;
+  }, {} as Record<MovieLabel, number>);
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <FlatList
         data={archive}
-        keyExtractor={(item) => String(item.id)}
+        keyExtractor={(item) => String(item.movie.id)}
         renderItem={({ item }) => (
-          <ArchiveMovieItem
-            movie={item}
-            onRemove={removeFromArchive}
-            showRemoveIcon={true}
-          />
+          <ArchiveMovieItem entry={item} onRemove={removeFromArchive} />
         )}
         contentContainerStyle={[styles.list, { paddingTop: topPad + 16 }]}
         ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.foreground }]}>Sinematik Arşiv</Text>
-            <Text style={[styles.count, { color: colors.mutedForeground }]}>
-              {archive.length} film izlendi
-            </Text>
+          <View>
+            <View style={styles.header}>
+              <Text style={[styles.title, { color: colors.foreground }]}>Sinematik Arşiv</Text>
+              <Text style={[styles.count, { color: colors.mutedForeground }]}>
+                {archive.length} film izlendi
+              </Text>
+            </View>
+
+            {archive.length > 0 && (
+              <View style={styles.stats}>
+                {LABELS.filter((l) => countByLabel[l] > 0).map((label) => (
+                  <View
+                    key={label}
+                    style={[
+                      styles.statChip,
+                      {
+                        backgroundColor: LABEL_COLORS[label] + "18",
+                        borderColor: LABEL_COLORS[label] + "44",
+                      },
+                    ]}
+                  >
+                    <Ionicons name={LABEL_ICONS[label] as any} size={12} color={LABEL_COLORS[label]} />
+                    <Text style={[styles.statText, { color: LABEL_COLORS[label] }]}>
+                      {countByLabel[label]}
+                    </Text>
+                    <Text style={[styles.statLabel, { color: LABEL_COLORS[label] + "cc" }]}>
+                      {label}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
           </View>
         }
         ListEmptyComponent={
@@ -47,26 +79,41 @@ export default function ArchiveScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  list: {
-    paddingBottom: Platform.OS === "web" ? 34 : 100,
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingBottom: 20,
-  },
+  container: { flex: 1 },
+  list: { paddingBottom: Platform.OS === "web" ? 34 : 100 },
+  header: { paddingHorizontal: 16, paddingBottom: 16 },
   title: {
     fontSize: 28,
     fontWeight: "700" as const,
     fontFamily: "Inter_700Bold",
     letterSpacing: 1,
   },
-  count: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    marginTop: 4,
+  count: { fontSize: 14, fontFamily: "Inter_400Regular", marginTop: 4 },
+  stats: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    paddingHorizontal: 16,
+    marginBottom: 20,
+  },
+  statChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  statText: {
+    fontSize: 13,
+    fontWeight: "700" as const,
+    fontFamily: "Inter_700Bold",
+  },
+  statLabel: {
+    fontSize: 12,
+    fontFamily: "Inter_500Medium",
+    fontWeight: "500" as const,
   },
   empty: {
     alignItems: "center",

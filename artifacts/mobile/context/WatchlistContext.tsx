@@ -2,17 +2,25 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { Movie } from "@/services/tmdb";
 
-const WATCHLIST_KEY = "sinetrack_watchlist";
-const ARCHIVE_KEY = "sinetrack_archive";
+export type MovieLabel = "Yüksek Tempo" | "Derin Etki" | "Zihin Açıcı" | "Vakit Kaybı";
+
+export type ArchivedMovie = {
+  movie: Movie;
+  label: MovieLabel;
+  archivedAt: number;
+};
+
+const WATCHLIST_KEY = "sinetrack_watchlist_v2";
+const ARCHIVE_KEY = "sinetrack_archive_v2";
 
 type WatchlistContextType = {
   watchlist: Movie[];
-  archive: Movie[];
+  archive: ArchivedMovie[];
   isInWatchlist: (id: number) => boolean;
   isInArchive: (id: number) => boolean;
   addToWatchlist: (movie: Movie) => void;
   removeFromWatchlist: (id: number) => void;
-  moveToArchive: (movie: Movie) => void;
+  moveToArchive: (movie: Movie, label: MovieLabel) => void;
   removeFromArchive: (id: number) => void;
 };
 
@@ -20,7 +28,7 @@ const WatchlistContext = createContext<WatchlistContextType | null>(null);
 
 export function WatchlistProvider({ children }: { children: React.ReactNode }) {
   const [watchlist, setWatchlist] = useState<Movie[]>([]);
-  const [archive, setArchive] = useState<Movie[]>([]);
+  const [archive, setArchive] = useState<ArchivedMovie[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -40,7 +48,7 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(WATCHLIST_KEY, JSON.stringify(list));
   }, []);
 
-  const saveArchive = useCallback(async (list: Movie[]) => {
+  const saveArchive = useCallback(async (list: ArchivedMovie[]) => {
     setArchive(list);
     await AsyncStorage.setItem(ARCHIVE_KEY, JSON.stringify(list));
   }, []);
@@ -51,7 +59,7 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
   );
 
   const isInArchive = useCallback(
-    (id: number) => archive.some((m) => m.id === id),
+    (id: number) => archive.some((a) => a.movie.id === id),
     [archive]
   );
 
@@ -72,11 +80,12 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
   );
 
   const moveToArchive = useCallback(
-    (movie: Movie) => {
+    (movie: Movie, label: MovieLabel) => {
       const newWatchlist = watchlist.filter((m) => m.id !== movie.id);
       saveWatchlist(newWatchlist);
-      if (!archive.some((m) => m.id === movie.id)) {
-        saveArchive([movie, ...archive]);
+      if (!archive.some((a) => a.movie.id === movie.id)) {
+        const entry: ArchivedMovie = { movie, label, archivedAt: Date.now() };
+        saveArchive([entry, ...archive]);
       }
     },
     [watchlist, archive, saveWatchlist, saveArchive]
@@ -84,7 +93,7 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
 
   const removeFromArchive = useCallback(
     (id: number) => {
-      saveArchive(archive.filter((m) => m.id !== id));
+      saveArchive(archive.filter((a) => a.movie.id !== id));
     },
     [archive, saveArchive]
   );
