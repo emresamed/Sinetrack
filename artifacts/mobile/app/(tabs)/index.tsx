@@ -89,7 +89,7 @@ export default function ExploreScreen() {
                 <Pressable
                   onPress={openMoodSheet}
                   style={[
-                    styles.headerBtn,
+                    styles.iconBtn,
                     {
                       backgroundColor: mood.active ? colors.primary + "22" : colors.card,
                       borderColor: mood.active ? colors.primary : colors.border,
@@ -97,27 +97,20 @@ export default function ExploreScreen() {
                   ]}
                 >
                   <Ionicons
-                    name="sparkles-outline"
-                    size={16}
+                    name={mood.active ? "sparkles" : "sparkles-outline"}
+                    size={20}
                     color={mood.active ? colors.primary : colors.mutedForeground}
                   />
-                  {mood.active ? (
-                    <Text style={[styles.headerBtnText, { color: colors.primary }]}>
-                      {moodLabel}
-                    </Text>
-                  ) : (
-                    <Text style={[styles.headerBtnText, { color: colors.mutedForeground }]}>
-                      Ruh Hali
-                    </Text>
+                  {mood.active && (
+                    <View style={[styles.activeDot, { backgroundColor: colors.primary }]} />
                   )}
                 </Pressable>
 
                 <Pressable
                   onPress={() => setShowSurprise(true)}
-                  style={[styles.headerBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+                  style={[styles.iconBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
                 >
-                  <Ionicons name="dice-outline" size={16} color={colors.primary} />
-                  <Text style={[styles.headerBtnText, { color: colors.primary }]}>Sürpriz</Text>
+                  <Ionicons name="dice-outline" size={20} color={colors.primary} />
                 </Pressable>
               </View>
             </View>
@@ -208,21 +201,22 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     letterSpacing: 4,
   },
-  headerBtns: { flexDirection: "row", gap: 8 },
-  headerBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
-    borderRadius: 22,
+  headerBtns: { flexDirection: "row", gap: 10 },
+  iconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  headerBtnText: {
-    fontSize: 12,
-    fontWeight: "600" as const,
-    fontFamily: "Inter_600SemiBold",
-    maxWidth: 80,
+  activeDot: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
   },
   moodActiveBanner: {
     flexDirection: "row",
