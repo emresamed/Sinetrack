@@ -71,6 +71,14 @@ export async function fetchMoviesByGenreId(
   };
 }
 
+export async function fetchPopularMovies(page = 1): Promise<{ movies: Movie[] }> {
+  const url = `${BASE_URL}/movie/popular?page=${page}&vote_count.gte=200`;
+  const response = await fetch(url, { headers: HEADERS });
+  if (!response.ok) throw new Error(`TMDB API error: ${response.status}`);
+  const data = await response.json();
+  return { movies: (data.results as Movie[]).filter((m) => m.poster_path && m.overview) };
+}
+
 export async function fetchMovieDetail(id: number): Promise<MovieDetail> {
   const url = `${BASE_URL}/movie/${id}`;
   const response = await fetch(url, { headers: HEADERS });
@@ -86,4 +94,26 @@ export async function fetchRandomMovie(excludeGenreIds: number[] = []): Promise<
   const filtered = movies.filter((m) => m.poster_path && m.overview);
   if (!filtered.length) return movies[0];
   return filtered[Math.floor(Math.random() * filtered.length)];
+}
+
+export function getMoodGenreId(tempo: number, yuk: number): number {
+  if (tempo > 65 && yuk > 65) return 53;
+  if (tempo > 65 && yuk < 35) return 28;
+  if (tempo > 65) return 12;
+  if (tempo < 35 && yuk > 65) return 9648;
+  if (tempo < 35 && yuk < 35) return 35;
+  if (yuk > 65) return 80;
+  if (tempo < 35) return 18;
+  return 18;
+}
+
+export function getMoodLabel(tempo: number, yuk: number): string {
+  if (tempo > 65 && yuk > 65) return "Yoğun & Gerilimli";
+  if (tempo > 65 && yuk < 35) return "Enerjik & Eğlenceli";
+  if (tempo > 65) return "Hızlı & Aksiyonlu";
+  if (tempo < 35 && yuk > 65) return "Derin & Gizemli";
+  if (tempo < 35 && yuk < 35) return "Sakin & Hafif";
+  if (tempo < 35) return "Duygusal & Derin";
+  if (yuk > 65) return "Düşündürücü & Karanlık";
+  return "Dengeli & Çeşitli";
 }

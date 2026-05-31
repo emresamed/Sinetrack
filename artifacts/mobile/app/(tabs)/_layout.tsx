@@ -3,10 +3,9 @@ import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
 import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Platform, StyleSheet, View, useColorScheme } from "react-native";
-
 import { useColors } from "@/hooks/useColors";
 
 function NativeTabLayout() {
@@ -23,6 +22,10 @@ function NativeTabLayout() {
       <NativeTabs.Trigger name="archive">
         <Icon sf={{ default: "archivebox", selected: "archivebox.fill" }} />
         <Label>Arşiv</Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="matcher">
+        <Icon sf={{ default: "person.2", selected: "person.2.fill" }} />
+        <Label>Sinema Gecesi</Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
@@ -51,25 +54,9 @@ function ClassicTabLayout() {
         },
         tabBarBackground: () =>
           isIOS ? (
-            <BlurView
-              intensity={80}
-              tint="dark"
-              style={StyleSheet.absoluteFill}
-            />
-          ) : isWeb ? (
-            <View
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: colors.background },
-              ]}
-            />
+            <BlurView intensity={80} tint="dark" style={StyleSheet.absoluteFill} />
           ) : (
-            <View
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: colors.background },
-              ]}
-            />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />
           ),
       }}
     >
@@ -106,6 +93,18 @@ function ClassicTabLayout() {
               <SymbolView name="archivebox" tintColor={color} size={22} />
             ) : (
               <Ionicons name="archive-outline" size={22} color={color} />
+            ),
+        }}
+      />
+      <Tabs.Screen
+        name="matcher"
+        options={{
+          title: "Sinema Gecesi",
+          tabBarIcon: ({ color }) =>
+            isIOS ? (
+              <SymbolView name="person.2" tintColor={color} size={22} />
+            ) : (
+              <Ionicons name="people-outline" size={22} color={color} />
             ),
         }}
       />
