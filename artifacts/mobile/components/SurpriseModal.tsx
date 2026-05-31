@@ -7,6 +7,7 @@ import {
   Easing,
   Image,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -36,8 +37,10 @@ export default function SurpriseModal({ visible, excludeGenreIds = [], onClose }
   const spinAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const cardOpacity = useRef(new Animated.Value(0)).current;
-  const cardScale = useRef(new Animated.Value(0.85)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
+  const cardTranslate = useRef(new Animated.Value(30)).current;
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  const pulseLoop = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
     if (visible) {
@@ -45,56 +48,69 @@ export default function SurpriseModal({ visible, excludeGenreIds = [], onClose }
       setMovie(null);
       setError(false);
       spinAnim.setValue(0);
+      scaleAnim.setValue(1);
       cardOpacity.setValue(0);
-      cardScale.setValue(0.85);
-      glowAnim.setValue(0);
+      cardTranslate.setValue(30);
+      pulseAnim.setValue(1);
     }
   }, [visible]);
+
+  const startPulse = () => {
+    pulseLoop.current = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1.15, duration: 500, useNativeDriver: true, easing: Easing.inOut(Easing.sin) }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 500, useNativeDriver: true, easing: Easing.inOut(Easing.sin) }),
+      ])
+    );
+    pulseLoop.current.start();
+  };
+
+  const stopPulse = () => {
+    pulseLoop.current?.stop();
+    pulseAnim.setValue(1);
+  };
 
   const startRoll = async () => {
     setPhase("rolling");
     setError(false);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
-    Animated.parallel([
-      Animated.timing(spinAnim, {
-        toValue: 6,
-        duration: 1600,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.sequence([
-        Animated.timing(scaleAnim, { toValue: 1.3, duration: 200, useNativeDriver: true, easing: Easing.out(Easing.quad) }),
-        Animated.timing(scaleAnim, { toValue: 0.95, duration: 200, useNativeDriver: true, easing: Easing.in(Easing.quad) }),
-        Animated.timing(scaleAnim, { toValue: 1.1, duration: 200, useNativeDriver: true, easing: Easing.out(Easing.quad) }),
-        Animated.timing(scaleAnim, { toValue: 1, duration: 200, useNativeDriver: true, easing: Easing.in(Easing.quad) }),
-      ]),
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(glowAnim, { toValue: 1, duration: 300, useNativeDriver: false }),
-          Animated.timing(glowAnim, { toValue: 0.3, duration: 300, useNativeDriver: false }),
-        ]),
-        { iterations: 3 }
-      ),
+    spinAnim.setValue(0);
+    scaleAnim.setValue(1);
+
+    Animated.sequence([
+      Animated.timing(scaleAnim, { toValue: 1.25, duration: 150, useNativeDriver: true }),
+      Animated.timing(scaleAnim, { toValue: 0.9, duration: 150, useNativeDriver: true }),
+      Animated.timing(scaleAnim, { toValue: 1, duration: 100, useNativeDriver: true }),
     ]).start();
+
+    Animated.timing(spinAnim, {
+      toValue: 1,
+      duration: 1800,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+
+    startPulse();
 
     try {
       const fetched = await fetchRandomMovie(excludeGenreIds);
       setTimeout(() => {
+        stopPulse();
         setMovie(fetched);
         setPhase("revealed");
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         Animated.parallel([
-          Animated.timing(cardOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
-          Animated.spring(cardScale, { toValue: 1, useNativeDriver: true, bounciness: 8, speed: 8 }),
-          Animated.timing(glowAnim, { toValue: 1, duration: 400, useNativeDriver: false }),
+          Animated.timing(cardOpacity, { toValue: 1, duration: 350, useNativeDriver: true }),
+          Animated.spring(cardTranslate, { toValue: 0, useNativeDriver: true, bounciness: 6, speed: 10 }),
         ]).start();
-      }, 1800);
+      }, 2000);
     } catch {
       setTimeout(() => {
+        stopPulse();
         setError(true);
         setPhase("idle");
-      }, 1800);
+      }, 2000);
     }
   };
 
@@ -111,46 +127,43 @@ export default function SurpriseModal({ visible, excludeGenreIds = [], onClose }
   };
 
   const spin = spinAnim.interpolate({
-    inputRange: [0, 6],
-    outputRange: ["0deg", "2160deg"],
-  });
-
-  const glowColor = glowAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ["rgba(255,98,0,0)", "rgba(255,98,0,0.6)"],
+    outputRange: ["0deg", "1440deg"],
   });
 
   const posterUrl = movie ? getPosterUrl(movie.poster_path) : null;
   const rating = movie ? Math.round(movie.vote_average * 10) / 10 : 0;
   const year = movie?.release_date ? movie.release_date.substring(0, 4) : "";
   const inWatchlist = movie ? isInWatchlist(movie.id) : false;
+  const topOffset = Platform.OS === "web" ? 67 : 56;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.overlay, { backgroundColor: "rgba(0,0,0,0.92)" }]}>
-        <Pressable style={styles.closeBtn} onPress={onClose}>
-          <Ionicons name="close" size={24} color="#fff" />
+      <View style={[styles.overlay, { backgroundColor: "rgba(0,0,0,0.94)" }]}>
+
+        <Pressable style={[styles.closeBtn, { top: topOffset }]} onPress={onClose}>
+          <View style={[styles.closeBtnInner, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+            <Ionicons name="close" size={20} color={colors.foreground} />
+          </View>
         </Pressable>
 
         {phase !== "revealed" && (
           <View style={styles.center}>
-            <Animated.View
-              style={[
-                styles.glowRing,
-                { shadowColor: colors.primary, borderColor: glowColor as any },
-              ]}
-            >
-              <Animated.View style={[styles.diceContainer, { transform: [{ rotate: spin }, { scale: scaleAnim }] }]}>
-                <Ionicons name="dice-outline" size={96} color={colors.primary} />
-              </Animated.View>
+            <Animated.View style={[styles.diceWrap, { transform: [{ scale: pulseAnim }] }]}>
+              <View style={[styles.diceRing, { borderColor: colors.primary }]}>
+                <Animated.View style={{ transform: [{ rotate: spin }, { scale: scaleAnim }] }}>
+                  <Ionicons name="dice-outline" size={88} color={colors.primary} />
+                </Animated.View>
+              </View>
             </Animated.View>
 
-            {phase === "idle" && (
-              <View style={styles.idleContent}>
-                <Text style={[styles.title, { color: colors.foreground }]}>Sinematik Kumar</Text>
-                <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-                  Rastgele bir film keşfet
-                </Text>
+            <View style={styles.idleContent}>
+              <Text style={[styles.title, { color: colors.foreground }]}>Sinematik Kumar</Text>
+              <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+                {phase === "rolling" ? "Kader kararını veriyor..." : "Rastgele bir film keşfet"}
+              </Text>
+
+              {phase === "idle" && (
                 <Pressable
                   onPress={startRoll}
                   style={[styles.rollBtn, { backgroundColor: colors.primary }]}
@@ -158,19 +171,14 @@ export default function SurpriseModal({ visible, excludeGenreIds = [], onClose }
                   <Ionicons name="shuffle-outline" size={20} color="#fff" />
                   <Text style={styles.rollBtnText}>Zarı At</Text>
                 </Pressable>
-                {error && (
-                  <Text style={[styles.errorText, { color: colors.accent }]}>
-                    Film bulunamadı, tekrar dene.
-                  </Text>
-                )}
-              </View>
-            )}
+              )}
 
-            {phase === "rolling" && (
-              <Text style={[styles.rollingText, { color: colors.mutedForeground }]}>
-                Kader kararını veriyor...
-              </Text>
-            )}
+              {error && (
+                <Text style={[styles.errorText, { color: colors.accent }]}>
+                  Film bulunamadı, tekrar dene.
+                </Text>
+              )}
+            </View>
           </View>
         )}
 
@@ -182,7 +190,7 @@ export default function SurpriseModal({ visible, excludeGenreIds = [], onClose }
                 backgroundColor: colors.card,
                 borderColor: colors.primary,
                 opacity: cardOpacity,
-                transform: [{ scale: cardScale }],
+                transform: [{ translateY: cardTranslate }],
               },
             ]}
           >
@@ -270,31 +278,31 @@ const styles = StyleSheet.create({
   },
   closeBtn: {
     position: "absolute",
-    top: 56,
     right: 20,
+    zIndex: 10,
+  },
+  closeBtnInner: {
     width: 40,
     height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   center: {
     alignItems: "center",
-    gap: 32,
+    gap: 36,
     width: "100%",
   },
-  glowRing: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    borderWidth: 2,
+  diceWrap: {
     alignItems: "center",
     justifyContent: "center",
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 20,
-    elevation: 10,
   },
-  diceContainer: {
+  diceRing: {
+    width: 156,
+    height: 156,
+    borderRadius: 78,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -318,7 +326,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    paddingHorizontal: 36,
+    paddingHorizontal: 40,
     paddingVertical: 14,
     borderRadius: 50,
     marginTop: 8,
@@ -333,11 +341,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Inter_400Regular",
   },
-  rollingText: {
-    fontSize: 16,
-    fontFamily: "Inter_500Medium",
-    fontStyle: "italic",
-  },
   revealCard: {
     width: "100%",
     borderRadius: 20,
@@ -346,8 +349,7 @@ const styles = StyleSheet.create({
   },
   revealHeader: {
     padding: 16,
-    paddingBottom: 12,
-    alignItems: "flex-start",
+    paddingBottom: 10,
   },
   surpriseChip: {
     flexDirection: "row",
@@ -357,6 +359,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 20,
     borderWidth: 1,
+    alignSelf: "flex-start",
   },
   surpriseChipText: {
     fontSize: 12,
