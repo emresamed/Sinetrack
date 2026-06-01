@@ -27,10 +27,6 @@ function NativeTabLayout() {
         <Icon sf={{ default: "person.2", selected: "person.2.fill" }} />
         <Label>Sinema Gecesi</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="soundtrack">
-        <Icon sf={{ default: "music.note", selected: "music.note.list" }} />
-        <Label>Şarkıdan Filme</Label>
-      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
@@ -109,18 +105,6 @@ function ClassicTabLayout() {
               <SymbolView name="person.2" tintColor={color} size={22} />
             ) : (
               <Ionicons name="people-outline" size={22} color={color} />
-            ),
-        }}
-      />
-      <Tabs.Screen
-        name="soundtrack"
-        options={{
-          title: "Şarkıdan Filme",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="music.note" tintColor={color} size={22} />
-            ) : (
-              <Ionicons name="musical-notes-outline" size={22} color={color} />
             ),
         }}
       />
