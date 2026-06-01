@@ -16,6 +16,7 @@ import { useColors } from "@/hooks/useColors";
 import { Movie, getPosterUrl } from "@/services/tmdb";
 import { MovieLabel, useWatchlist } from "@/context/WatchlistContext";
 import LabelModal from "@/components/LabelModal";
+import GroupPickerModal from "@/components/GroupPickerModal";
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = width - 32;
@@ -31,6 +32,7 @@ export default function MovieCard({ movie, showArchiveButton = false }: Props) {
   const { isInWatchlist, addToWatchlist, removeFromWatchlist, moveToArchive, isInArchive } =
     useWatchlist();
   const [showLabel, setShowLabel] = useState(false);
+  const [showGroup, setShowGroup] = useState(false);
   const posterUrl = getPosterUrl(movie.poster_path);
   const inWatchlist = isInWatchlist(movie.id);
   const inArchive = isInArchive(movie.id);
@@ -136,6 +138,15 @@ export default function MovieCard({ movie, showArchiveButton = false }: Props) {
                 </Pressable>
               )}
 
+              {showArchiveButton && (
+                <Pressable
+                  onPress={() => setShowGroup(true)}
+                  style={[styles.detailBtn, { borderColor: colors.border }]}
+                >
+                  <Ionicons name="layers-outline" size={18} color={colors.mutedForeground} />
+                </Pressable>
+              )}
+
               <Pressable onPress={handlePress} style={[styles.detailBtn, { borderColor: colors.border }]}>
                 <Ionicons name="information-circle-outline" size={18} color={colors.mutedForeground} />
               </Pressable>
@@ -149,6 +160,12 @@ export default function MovieCard({ movie, showArchiveButton = false }: Props) {
         movieTitle={movie.title}
         onSelect={handleLabelSelect}
         onDismiss={() => setShowLabel(false)}
+      />
+      <GroupPickerModal
+        visible={showGroup}
+        movieId={movie.id}
+        movieTitle={movie.title}
+        onDismiss={() => setShowGroup(false)}
       />
     </>
   );

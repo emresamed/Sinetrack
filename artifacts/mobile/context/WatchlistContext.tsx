@@ -11,12 +11,21 @@ export type ArchivedMovie = {
   userRating?: number;
 };
 
+export type MovieGroup = {
+  id: string;
+  name: string;
+  movieIds: number[];
+  createdAt: number;
+};
+
 const WATCHLIST_KEY = "sinetrack_watchlist_v2";
-const ARCHIVE_KEY = "sinetrack_archive_v2";
+const ARCHIVE_KEY   = "sinetrack_archive_v2";
+const GROUPS_KEY    = "sinetrack_groups_v1";
 
 type WatchlistContextType = {
   watchlist: Movie[];
   archive: ArchivedMovie[];
+  groups: MovieGroup[];
   isInWatchlist: (id: number) => boolean;
   isInArchive: (id: number) => boolean;
   addToWatchlist: (movie: Movie) => void;
@@ -24,23 +33,31 @@ type WatchlistContextType = {
   moveToArchive: (movie: Movie, label: MovieLabel, userRating?: number) => void;
   removeFromArchive: (id: number) => void;
   updateArchiveEntry: (id: number, label: MovieLabel, userRating?: number) => void;
+  createGroup: (name: string) => string;
+  deleteGroup: (id: string) => void;
+  renameGroup: (id: string, name: string) => void;
+  addToGroup: (groupId: string, movieId: number) => void;
+  removeFromGroup: (groupId: string, movieId: number) => void;
 };
 
 const WatchlistContext = createContext<WatchlistContextType | null>(null);
 
 export function WatchlistProvider({ children }: { children: React.ReactNode }) {
   const [watchlist, setWatchlist] = useState<Movie[]>([]);
-  const [archive, setArchive] = useState<ArchivedMovie[]>([]);
+  const [archive, setArchive]     = useState<ArchivedMovie[]>([]);
+  const [groups, setGroups]       = useState<MovieGroup[]>([]);
 
   useEffect(() => {
     (async () => {
       try {
-        const [wl, ar] = await Promise.all([
+        const [wl, ar, gr] = await Promise.all([
           AsyncStorage.getItem(WATCHLIST_KEY),
           AsyncStorage.getItem(ARCHIVE_KEY),
+          AsyncStorage.getItem(GROUPS_KEY),
         ]);
         if (wl) setWatchlist(JSON.parse(wl));
         if (ar) setArchive(JSON.parse(ar));
+        if (gr) setGroups(JSON.parse(gr));
       } catch {}
     })();
   }, []);
@@ -53,6 +70,11 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
   const saveArchive = useCallback(async (list: ArchivedMovie[]) => {
     setArchive(list);
     await AsyncStorage.setItem(ARCHIVE_KEY, JSON.stringify(list));
+  }, []);
+
+  const saveGroups = useCallback(async (list: MovieGroup[]) => {
+    setGroups(list);
+    await AsyncStorage.setItem(GROUPS_KEY, JSON.stringify(list));
   }, []);
 
   const isInWatchlist = useCallback(
@@ -111,11 +133,62 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
     [archive, saveArchive]
   );
 
+  const createGroup = useCallback(
+    (name: string): string => {
+      const id = `group_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const newGroup: MovieGroup = { id, name: name.trim(), movieIds: [], createdAt: Date.now() };
+      saveGroups([...groups, newGroup]);
+      return id;
+    },
+    [groups, saveGroups]
+  );
+
+  const deleteGroup = useCallback(
+    (id: string) => {
+      saveGroups(groups.filter((g) => g.id !== id));
+    },
+    [groups, saveGroups]
+  );
+
+  const renameGroup = useCallback(
+    (id: string, name: string) => {
+      saveGroups(groups.map((g) => (g.id === id ? { ...g, name: name.trim() } : g)));
+    },
+    [groups, saveGroups]
+  );
+
+  const addToGroup = useCallback(
+    (groupId: string, movieId: number) => {
+      saveGroups(
+        groups.map((g) =>
+          g.id === groupId && !g.movieIds.includes(movieId)
+            ? { ...g, movieIds: [...g.movieIds, movieId] }
+            : g
+        )
+      );
+    },
+    [groups, saveGroups]
+  );
+
+  const removeFromGroup = useCallback(
+    (groupId: string, movieId: number) => {
+      saveGroups(
+        groups.map((g) =>
+          g.id === groupId
+            ? { ...g, movieIds: g.movieIds.filter((id) => id !== movieId) }
+            : g
+        )
+      );
+    },
+    [groups, saveGroups]
+  );
+
   return (
     <WatchlistContext.Provider
       value={{
         watchlist,
         archive,
+        groups,
         isInWatchlist,
         isInArchive,
         addToWatchlist,
@@ -123,6 +196,11 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
         moveToArchive,
         removeFromArchive,
         updateArchiveEntry,
+        createGroup,
+        deleteGroup,
+        renameGroup,
+        addToGroup,
+        removeFromGroup,
       }}
     >
       {children}

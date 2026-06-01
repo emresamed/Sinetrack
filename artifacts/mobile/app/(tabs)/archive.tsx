@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ArchiveMovieItem from "@/components/ArchiveMovieItem";
 import { LABEL_COLORS, LABEL_ICONS } from "@/components/ArchiveMovieItem";
+import GroupsSection from "@/components/GroupsSection";
 import { useColors } from "@/hooks/useColors";
 import { useWatchlist, MovieLabel, ArchivedMovie } from "@/context/WatchlistContext";
 
@@ -326,6 +327,8 @@ export default function ArchiveScreen() {
           <Ionicons name="archive-outline" size={26} color={colors.primary} />
         </View>
       </View>
+
+      <GroupsSection />
 
       {totalCount === 0 ? (
         <View style={styles.empty}>

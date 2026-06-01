@@ -3,6 +3,7 @@ import React from "react";
 import { FlatList, Platform, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import MovieCard from "@/components/MovieCard";
+import GroupsSection from "@/components/GroupsSection";
 import { useColors } from "@/hooks/useColors";
 import { useWatchlist } from "@/context/WatchlistContext";
 
@@ -20,11 +21,14 @@ export default function WatchlistScreen() {
         renderItem={({ item }) => <MovieCard movie={item} showArchiveButton={true} />}
         contentContainerStyle={[styles.list, { paddingTop: topPad + 16 }]}
         ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.foreground }]}>İzlenecekler</Text>
-            <Text style={[styles.count, { color: colors.mutedForeground }]}>
-              {watchlist.length} film
-            </Text>
+          <View>
+            <View style={styles.header}>
+              <Text style={[styles.title, { color: colors.foreground }]}>İzlenecekler</Text>
+              <Text style={[styles.count, { color: colors.mutedForeground }]}>
+                {watchlist.length} film
+              </Text>
+            </View>
+            <GroupsSection />
           </View>
         }
         ListEmptyComponent={

@@ -7,6 +7,7 @@ import { useColors } from "@/hooks/useColors";
 import { ArchivedMovie, MovieLabel, useWatchlist } from "@/context/WatchlistContext";
 import { getPosterUrl } from "@/services/tmdb";
 import LabelModal from "@/components/LabelModal";
+import GroupPickerModal from "@/components/GroupPickerModal";
 
 export const LABEL_COLORS: Record<MovieLabel, string> = {
   "Yüksek Tempo": "#FF6200",
@@ -38,6 +39,7 @@ export default function ArchiveMovieItem({ entry, onRemove, compact = false }: P
   const labelColor = LABEL_COLORS[label];
   const labelIcon = LABEL_ICONS[label];
   const [showEdit, setShowEdit] = useState(false);
+  const [showGroup, setShowGroup] = useState(false);
 
   const handlePress = () => router.push(`/movie/${movie.id}`);
 
@@ -98,6 +100,9 @@ export default function ArchiveMovieItem({ entry, onRemove, compact = false }: P
         </View>
 
         <View style={styles.actions}>
+          <Pressable onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setShowGroup(true); }} style={styles.actionBtn} hitSlop={8}>
+            <Ionicons name="layers-outline" size={16} color={colors.mutedForeground} />
+          </Pressable>
           <Pressable onPress={handleEdit} style={styles.actionBtn} hitSlop={8}>
             <Ionicons name="pencil-outline" size={16} color={colors.mutedForeground} />
           </Pressable>
@@ -112,6 +117,12 @@ export default function ArchiveMovieItem({ entry, onRemove, compact = false }: P
         movieTitle={movie.title}
         onSelect={handleEditSave}
         onDismiss={() => setShowEdit(false)}
+      />
+      <GroupPickerModal
+        visible={showGroup}
+        movieId={movie.id}
+        movieTitle={movie.title}
+        onDismiss={() => setShowGroup(false)}
       />
     </>
   );
