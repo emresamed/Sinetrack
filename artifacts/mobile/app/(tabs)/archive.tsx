@@ -25,10 +25,11 @@ const LABEL_TITLES: Record<MovieLabel, string> = {
 function computeStats(archive: ArchivedMovie[]) {
   const total = archive.length;
 
+  const ratedEntries = archive.filter((a) => a.userRating !== undefined);
   const avgRating =
-    total > 0
+    ratedEntries.length > 0
       ? Math.round(
-          (archive.reduce((sum, a) => sum + a.movie.vote_average, 0) / total) * 10
+          (ratedEntries.reduce((sum, a) => sum + (a.userRating ?? 0), 0) / ratedEntries.length) * 10
         ) / 10
       : 0;
 

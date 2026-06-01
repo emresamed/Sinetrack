@@ -8,6 +8,7 @@ export type ArchivedMovie = {
   movie: Movie;
   label: MovieLabel;
   archivedAt: number;
+  userRating?: number;
 };
 
 const WATCHLIST_KEY = "sinetrack_watchlist_v2";
@@ -20,7 +21,7 @@ type WatchlistContextType = {
   isInArchive: (id: number) => boolean;
   addToWatchlist: (movie: Movie) => void;
   removeFromWatchlist: (id: number) => void;
-  moveToArchive: (movie: Movie, label: MovieLabel) => void;
+  moveToArchive: (movie: Movie, label: MovieLabel, userRating?: number) => void;
   removeFromArchive: (id: number) => void;
 };
 
@@ -80,11 +81,11 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
   );
 
   const moveToArchive = useCallback(
-    (movie: Movie, label: MovieLabel) => {
+    (movie: Movie, label: MovieLabel, userRating?: number) => {
       const newWatchlist = watchlist.filter((m) => m.id !== movie.id);
       saveWatchlist(newWatchlist);
       if (!archive.some((a) => a.movie.id === movie.id)) {
-        const entry: ArchivedMovie = { movie, label, archivedAt: Date.now() };
+        const entry: ArchivedMovie = { movie, label, archivedAt: Date.now(), userRating };
         saveArchive([entry, ...archive]);
       }
     },

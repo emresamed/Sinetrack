@@ -71,10 +71,10 @@ export default function MovieDetailScreen() {
     setShowLabel(true);
   };
 
-  const handleLabelSelect = (label: MovieLabel) => {
+  const handleLabelSelect = (label: MovieLabel, rating?: number) => {
     if (!movieBase) return;
     setShowLabel(false);
-    moveToArchive(movieBase, label);
+    moveToArchive(movieBase, label, rating);
   };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;

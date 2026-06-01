@@ -30,9 +30,8 @@ type Props = {
 export default function ArchiveMovieItem({ entry, onRemove, compact = false }: Props) {
   const colors = useColors();
   const router = useRouter();
-  const { movie, label } = entry;
+  const { movie, label, userRating } = entry;
   const posterUrl = getPosterUrl(movie.poster_path);
-  const rating = Math.round(movie.vote_average * 10) / 10;
   const year = movie.release_date ? movie.release_date.substring(0, 4) : "";
   const labelColor = LABEL_COLORS[label];
   const labelIcon = LABEL_ICONS[label];
@@ -63,10 +62,12 @@ export default function ArchiveMovieItem({ entry, onRemove, compact = false }: P
         </Text>
 
         <View style={styles.meta}>
-          <View style={[styles.ratingBadge, { backgroundColor: rating >= 7 ? colors.primary : colors.secondary }]}>
-            <Ionicons name="star" size={9} color="#fff" />
-            <Text style={styles.ratingText}>{rating}</Text>
-          </View>
+          {userRating !== undefined ? (
+            <View style={[styles.ratingBadge, { backgroundColor: labelColor }]}>
+              <Ionicons name="star" size={9} color="#fff" />
+              <Text style={styles.ratingText}>{userRating}/10</Text>
+            </View>
+          ) : null}
           {year ? <Text style={[styles.year, { color: colors.mutedForeground }]}>{year}</Text> : null}
         </View>
 

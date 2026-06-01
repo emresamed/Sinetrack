@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Pressable,
@@ -19,96 +19,145 @@ type LabelOption = {
 };
 
 const LABELS: LabelOption[] = [
-  {
-    label: "Yüksek Tempo",
-    icon: "flame",
-    color: "#FF6200",
-    desc: "Nefes kesen aksiyon",
-  },
-  {
-    label: "Derin Etki",
-    icon: "heart",
-    color: "#E53935",
-    desc: "Duygusal sarsıntı",
-  },
-  {
-    label: "Zihin Açıcı",
-    icon: "bulb",
-    color: "#3B82F6",
-    desc: "Düşündürücü ve derin",
-  },
-  {
-    label: "Vakit Kaybı",
-    icon: "trash-outline",
-    color: "#666666",
-    desc: "Beklentiyi karşılamadı",
-  },
+  { label: "Yüksek Tempo", icon: "flame",         color: "#FF6200", desc: "Nefes kesen aksiyon" },
+  { label: "Derin Etki",   icon: "heart",          color: "#E53935", desc: "Duygusal sarsıntı" },
+  { label: "Zihin Açıcı",  icon: "bulb",           color: "#3B82F6", desc: "Düşündürücü ve derin" },
+  { label: "Vakit Kaybı",  icon: "trash-outline",  color: "#666666", desc: "Beklentiyi karşılamadı" },
 ];
 
 type Props = {
   visible: boolean;
   movieTitle: string;
-  onSelect: (label: MovieLabel) => void;
+  onSelect: (label: MovieLabel, rating?: number) => void;
   onDismiss: () => void;
 };
 
 export default function LabelModal({ visible, movieTitle, onSelect, onDismiss }: Props) {
   const colors = useColors();
+  const [step, setStep] = useState<"label" | "rating">("label");
+  const [chosenLabel, setChosenLabel] = useState<MovieLabel | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
 
-  const handleSelect = (label: MovieLabel) => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    onSelect(label);
+  const handleLabelSelect = (label: MovieLabel) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setChosenLabel(label);
+    setStep("rating");
   };
 
+  const handleRating = (rating: number) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    if (chosenLabel) onSelect(chosenLabel, rating);
+    reset();
+  };
+
+  const handleSkip = () => {
+    if (chosenLabel) onSelect(chosenLabel, undefined);
+    reset();
+  };
+
+  const reset = () => {
+    setStep("label");
+    setChosenLabel(null);
+    setHovered(null);
+  };
+
+  const handleDismiss = () => {
+    reset();
+    onDismiss();
+  };
+
+  const labelColor = chosenLabel
+    ? LABELS.find((l) => l.label === chosenLabel)?.color ?? colors.primary
+    : colors.primary;
+
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onDismiss}
-    >
-      <Pressable style={styles.overlay} onPress={onDismiss}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={handleDismiss}>
+      <Pressable style={styles.overlay} onPress={handleDismiss}>
         <Pressable style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.handle} />
 
-          <Text style={[styles.title, { color: colors.foreground }]}>
-            Nasıldı?
-          </Text>
-          <Text style={[styles.movieTitle, { color: colors.mutedForeground }]} numberOfLines={1}>
-            {movieTitle}
-          </Text>
+          {step === "label" ? (
+            <>
+              <Text style={[styles.title, { color: colors.foreground }]}>Nasıldı?</Text>
+              <Text style={[styles.movieTitle, { color: colors.mutedForeground }]} numberOfLines={1}>
+                {movieTitle}
+              </Text>
 
-          <View style={styles.grid}>
-            {LABELS.map((opt) => (
-              <Pressable
-                key={opt.label}
-                onPress={() => handleSelect(opt.label)}
-                style={[
-                  styles.labelBtn,
-                  {
-                    backgroundColor: colors.background,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <View style={[styles.iconCircle, { backgroundColor: opt.color + "22" }]}>
-                  <Ionicons name={opt.icon as any} size={22} color={opt.color} />
-                </View>
-                <Text style={[styles.labelName, { color: colors.foreground }]}>
-                  {opt.label}
+              <View style={styles.grid}>
+                {LABELS.map((opt) => (
+                  <Pressable
+                    key={opt.label}
+                    onPress={() => handleLabelSelect(opt.label)}
+                    style={[styles.labelBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
+                  >
+                    <View style={[styles.iconCircle, { backgroundColor: opt.color + "22" }]}>
+                      <Ionicons name={opt.icon as any} size={22} color={opt.color} />
+                    </View>
+                    <Text style={[styles.labelName, { color: colors.foreground }]}>{opt.label}</Text>
+                    <Text style={[styles.labelDesc, { color: colors.mutedForeground }]}>{opt.desc}</Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <Pressable onPress={handleDismiss} style={styles.dismissBtn}>
+                <Text style={[styles.dismissText, { color: colors.mutedForeground }]}>İptal</Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <Text style={[styles.title, { color: colors.foreground }]}>Puanın?</Text>
+              <Text style={[styles.movieTitle, { color: colors.mutedForeground }]} numberOfLines={1}>
+                {movieTitle}
+              </Text>
+
+              <View style={styles.starsWrap}>
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+                  const active = hovered !== null ? n <= hovered : false;
+                  return (
+                    <Pressable
+                      key={n}
+                      onPressIn={() => setHovered(n)}
+                      onPressOut={() => setHovered(null)}
+                      onPress={() => handleRating(n)}
+                      style={styles.starBtn}
+                      hitSlop={6}
+                    >
+                      <Ionicons
+                        name={active ? "star" : "star-outline"}
+                        size={28}
+                        color={active ? labelColor : colors.border}
+                      />
+                      <Text style={[styles.starNum, { color: active ? labelColor : colors.mutedForeground }]}>
+                        {n}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <View style={styles.ratingHint}>
+                <Text style={[styles.hintText, { color: colors.mutedForeground }]}>
+                  {hovered === null
+                    ? "Bir puan seç"
+                    : hovered <= 3
+                    ? "Çok kötü"
+                    : hovered <= 5
+                    ? "Fena değil"
+                    : hovered <= 7
+                    ? "İyi"
+                    : hovered <= 9
+                    ? "Harika"
+                    : "Mükemmel!"}
                 </Text>
-                <Text style={[styles.labelDesc, { color: colors.mutedForeground }]}>
-                  {opt.desc}
+              </View>
+
+              <Pressable onPress={handleSkip} style={styles.dismissBtn}>
+                <Text style={[styles.dismissText, { color: colors.mutedForeground }]}>
+                  Puanlamadan geç
                 </Text>
               </Pressable>
-            ))}
-          </View>
-
-          <Pressable onPress={onDismiss} style={styles.dismissBtn}>
-            <Text style={[styles.dismissText, { color: colors.mutedForeground }]}>
-              İptal
-            </Text>
-          </Pressable>
+            </>
+          )}
         </Pressable>
       </Pressable>
     </Modal>
@@ -117,16 +166,16 @@ export default function LabelModal({ visible, movieTitle, onSelect, onDismiss }:
 
 export const LABEL_COLORS: Record<MovieLabel, string> = {
   "Yüksek Tempo": "#FF6200",
-  "Derin Etki": "#E53935",
-  "Zihin Açıcı": "#3B82F6",
-  "Vakit Kaybı": "#666666",
+  "Derin Etki":   "#E53935",
+  "Zihin Açıcı":  "#3B82F6",
+  "Vakit Kaybı":  "#666666",
 };
 
 export const LABEL_ICONS: Record<MovieLabel, string> = {
   "Yüksek Tempo": "flame",
-  "Derin Etki": "heart",
-  "Zihin Açıcı": "bulb",
-  "Vakit Kaybı": "trash-outline",
+  "Derin Etki":   "heart",
+  "Zihin Açıcı":  "bulb",
+  "Vakit Kaybı":  "trash-outline",
 };
 
 const styles = StyleSheet.create({
@@ -195,6 +244,30 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Inter_400Regular",
     lineHeight: 16,
+  },
+  starsWrap: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 12,
+    paddingHorizontal: 4,
+  },
+  starBtn: {
+    alignItems: "center",
+    gap: 4,
+  },
+  starNum: {
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
+    fontWeight: "600" as const,
+  },
+  ratingHint: {
+    alignItems: "center",
+    marginBottom: 20,
+    height: 20,
+  },
+  hintText: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
   },
   dismissBtn: {
     alignItems: "center",

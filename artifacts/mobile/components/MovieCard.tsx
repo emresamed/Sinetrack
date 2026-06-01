@@ -57,9 +57,9 @@ export default function MovieCard({ movie, showArchiveButton = false }: Props) {
     setShowLabel(true);
   };
 
-  const handleLabelSelect = (label: MovieLabel) => {
+  const handleLabelSelect = (label: MovieLabel, rating?: number) => {
     setShowLabel(false);
-    moveToArchive(movie, label);
+    moveToArchive(movie, label, rating);
   };
 
   const rating = Math.round(movie.vote_average * 10) / 10;
