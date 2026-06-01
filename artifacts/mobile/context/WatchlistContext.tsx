@@ -23,6 +23,7 @@ type WatchlistContextType = {
   removeFromWatchlist: (id: number) => void;
   moveToArchive: (movie: Movie, label: MovieLabel, userRating?: number) => void;
   removeFromArchive: (id: number) => void;
+  updateArchiveEntry: (id: number, label: MovieLabel, userRating?: number) => void;
 };
 
 const WatchlistContext = createContext<WatchlistContextType | null>(null);
@@ -99,6 +100,17 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
     [archive, saveArchive]
   );
 
+  const updateArchiveEntry = useCallback(
+    (id: number, label: MovieLabel, userRating?: number) => {
+      saveArchive(
+        archive.map((a) =>
+          a.movie.id === id ? { ...a, label, userRating } : a
+        )
+      );
+    },
+    [archive, saveArchive]
+  );
+
   return (
     <WatchlistContext.Provider
       value={{
@@ -110,6 +122,7 @@ export function WatchlistProvider({ children }: { children: React.ReactNode }) {
         removeFromWatchlist,
         moveToArchive,
         removeFromArchive,
+        updateArchiveEntry,
       }}
     >
       {children}

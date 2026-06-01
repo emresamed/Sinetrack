@@ -1,24 +1,25 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
-import { ArchivedMovie, MovieLabel } from "@/context/WatchlistContext";
+import { ArchivedMovie, MovieLabel, useWatchlist } from "@/context/WatchlistContext";
 import { getPosterUrl } from "@/services/tmdb";
+import LabelModal from "@/components/LabelModal";
 
 export const LABEL_COLORS: Record<MovieLabel, string> = {
   "Yüksek Tempo": "#FF6200",
-  "Derin Etki": "#E53935",
-  "Zihin Açıcı": "#3B82F6",
-  "Vakit Kaybı": "#666666",
+  "Derin Etki":   "#E53935",
+  "Zihin Açıcı":  "#3B82F6",
+  "Vakit Kaybı":  "#666666",
 };
 
 export const LABEL_ICONS: Record<MovieLabel, string> = {
   "Yüksek Tempo": "flame",
-  "Derin Etki": "heart",
-  "Zihin Açıcı": "bulb",
-  "Vakit Kaybı": "trash-outline",
+  "Derin Etki":   "heart",
+  "Zihin Açıcı":  "bulb",
+  "Vakit Kaybı":  "trash-outline",
 };
 
 type Props = {
@@ -30,11 +31,13 @@ type Props = {
 export default function ArchiveMovieItem({ entry, onRemove, compact = false }: Props) {
   const colors = useColors();
   const router = useRouter();
+  const { updateArchiveEntry } = useWatchlist();
   const { movie, label, userRating } = entry;
   const posterUrl = getPosterUrl(movie.poster_path);
   const year = movie.release_date ? movie.release_date.substring(0, 4) : "";
   const labelColor = LABEL_COLORS[label];
   const labelIcon = LABEL_ICONS[label];
+  const [showEdit, setShowEdit] = useState(false);
 
   const handlePress = () => router.push(`/movie/${movie.id}`);
 
@@ -43,50 +46,74 @@ export default function ArchiveMovieItem({ entry, onRemove, compact = false }: P
     onRemove(movie.id);
   };
 
+  const handleEdit = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowEdit(true);
+  };
+
+  const handleEditSave = (newLabel: MovieLabel, newRating?: number) => {
+    setShowEdit(false);
+    updateArchiveEntry(movie.id, newLabel, newRating);
+  };
+
   return (
-    <Pressable
-      onPress={handlePress}
-      style={[styles.container, { backgroundColor: colors.card, borderColor: colors.border }]}
-    >
-      {posterUrl ? (
-        <Image source={{ uri: posterUrl }} style={styles.poster} resizeMode="cover" />
-      ) : (
-        <View style={[styles.poster, styles.noPoster, { backgroundColor: colors.secondary }]}>
-          <Ionicons name="film-outline" size={24} color={colors.mutedForeground} />
-        </View>
-      )}
-
-      <View style={styles.content}>
-        <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={2}>
-          {movie.title}
-        </Text>
-
-        <View style={styles.meta}>
-          {userRating !== undefined ? (
-            <View style={[styles.ratingBadge, { backgroundColor: labelColor }]}>
-              <Ionicons name="star" size={9} color="#fff" />
-              <Text style={styles.ratingText}>{userRating}/10</Text>
-            </View>
-          ) : null}
-          {year ? <Text style={[styles.year, { color: colors.mutedForeground }]}>{year}</Text> : null}
-        </View>
-
-        {!compact && (
-          <View style={[styles.labelChip, { backgroundColor: labelColor + "22", borderColor: labelColor }]}>
-            <Ionicons name={labelIcon as any} size={11} color={labelColor} />
-            <Text style={[styles.labelText, { color: labelColor }]}>{label}</Text>
+    <>
+      <Pressable
+        onPress={handlePress}
+        style={[styles.container, { backgroundColor: colors.card, borderColor: colors.border }]}
+      >
+        {posterUrl ? (
+          <Image source={{ uri: posterUrl }} style={styles.poster} resizeMode="cover" />
+        ) : (
+          <View style={[styles.poster, styles.noPoster, { backgroundColor: colors.secondary }]}>
+            <Ionicons name="film-outline" size={24} color={colors.mutedForeground} />
           </View>
         )}
 
-        <Text style={[styles.overview, { color: colors.mutedForeground }]} numberOfLines={2}>
-          {movie.overview}
-        </Text>
-      </View>
+        <View style={styles.content}>
+          <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={2}>
+            {movie.title}
+          </Text>
 
-      <Pressable onPress={handleRemove} style={styles.removeBtn} hitSlop={8}>
-        <Ionicons name="close" size={18} color={colors.mutedForeground} />
+          <View style={styles.meta}>
+            {userRating !== undefined ? (
+              <View style={[styles.ratingBadge, { backgroundColor: labelColor }]}>
+                <Ionicons name="star" size={9} color="#fff" />
+                <Text style={styles.ratingText}>{userRating}/10</Text>
+              </View>
+            ) : null}
+            {year ? <Text style={[styles.year, { color: colors.mutedForeground }]}>{year}</Text> : null}
+          </View>
+
+          {!compact && (
+            <View style={[styles.labelChip, { backgroundColor: labelColor + "22", borderColor: labelColor }]}>
+              <Ionicons name={labelIcon as any} size={11} color={labelColor} />
+              <Text style={[styles.labelText, { color: labelColor }]}>{label}</Text>
+            </View>
+          )}
+
+          <Text style={[styles.overview, { color: colors.mutedForeground }]} numberOfLines={2}>
+            {movie.overview}
+          </Text>
+        </View>
+
+        <View style={styles.actions}>
+          <Pressable onPress={handleEdit} style={styles.actionBtn} hitSlop={8}>
+            <Ionicons name="pencil-outline" size={16} color={colors.mutedForeground} />
+          </Pressable>
+          <Pressable onPress={handleRemove} style={styles.actionBtn} hitSlop={8}>
+            <Ionicons name="close" size={18} color={colors.mutedForeground} />
+          </Pressable>
+        </View>
       </Pressable>
-    </Pressable>
+
+      <LabelModal
+        visible={showEdit}
+        movieTitle={movie.title}
+        onSelect={handleEditSave}
+        onDismiss={() => setShowEdit(false)}
+      />
+    </>
   );
 }
 
@@ -141,5 +168,14 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
   },
   overview: { fontSize: 12, lineHeight: 17, fontFamily: "Inter_400Regular" },
-  removeBtn: { padding: 12, alignSelf: "flex-start", marginTop: 4 },
+  actions: {
+    paddingRight: 4,
+    paddingTop: 4,
+    alignSelf: "flex-start",
+    alignItems: "center",
+    gap: 2,
+  },
+  actionBtn: {
+    padding: 8,
+  },
 });
