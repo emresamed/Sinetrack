@@ -47,7 +47,7 @@ function computeStats(archive: ArchivedMovie[]) {
   const activeMonths = new Set(
     archive.map((a) => {
       const d = new Date(a.archivedAt);
-      return `${d.getFullYear()}-${d.getMonth()}`;
+      return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
     })
   ).size;
 
@@ -101,7 +101,7 @@ function StatsCard({ archive }: { archive: ArchivedMovie[] }) {
             {stats.activeMonths}
           </Text>
           <Text style={[statsStyles.statLabel, { color: colors.mutedForeground }]}>
-            Aktif Ay
+            Aktif Gün
           </Text>
         </View>
       </View>
