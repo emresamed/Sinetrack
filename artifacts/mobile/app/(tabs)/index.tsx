@@ -18,6 +18,7 @@ import MovieCard from "@/components/MovieCard";
 import RecommendationSection from "@/components/RecommendationSection";
 import SurpriseModal from "@/components/SurpriseModal";
 import { useColors } from "@/hooks/useColors";
+import { useRouter } from "expo-router";
 import { GENRES, fetchMoviesByGenreId, getMoodGenreId, getMoodLabel } from "@/services/tmdb";
 
 type MoodState = { active: boolean; tempo: number; yuk: number };
@@ -25,6 +26,7 @@ const DEFAULT_MOOD: MoodState = { active: false, tempo: 50, yuk: 50 };
 
 export default function ExploreScreen() {
   const colors = useColors();
+  const router = useRouter();
   const [selectedGenreId, setSelectedGenreId] = useState(GENRES[0].id);
   const [refreshing, setRefreshing] = useState(false);
   const insets = useSafeAreaInsets();
@@ -88,6 +90,13 @@ export default function ExploreScreen() {
                 <Text style={[styles.logoAccent, { color: colors.primary }]}>TRACK</Text>
               </View>
               <View style={styles.headerBtns}>
+                <Pressable
+                  onPress={() => router.push("/search")}
+                  style={[styles.iconBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+                >
+                  <Ionicons name="search-outline" size={20} color={colors.mutedForeground} />
+                </Pressable>
+
                 <Pressable
                   onPress={openMoodSheet}
                   style={[

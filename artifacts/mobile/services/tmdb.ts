@@ -79,6 +79,18 @@ export async function fetchPopularMovies(page = 1): Promise<{ movies: Movie[] }>
   return { movies: (data.results as Movie[]).filter((m) => m.poster_path && m.overview) };
 }
 
+export async function searchMovies(query: string, page = 1): Promise<{ movies: Movie[]; totalPages: number }> {
+  const encoded = encodeURIComponent(query.trim());
+  const url = `${BASE_URL}/search/movie?query=${encoded}&page=${page}&include_adult=false&language=tr-TR`;
+  const response = await fetch(url, { headers: HEADERS });
+  if (!response.ok) throw new Error(`TMDB API error: ${response.status}`);
+  const data = await response.json();
+  return {
+    movies: (data.results as Movie[]).filter((m) => m.poster_path),
+    totalPages: Math.min(data.total_pages, 10),
+  };
+}
+
 export async function fetchMovieDetail(id: number): Promise<MovieDetail> {
   const url = `${BASE_URL}/movie/${id}`;
   const response = await fetch(url, { headers: HEADERS });
